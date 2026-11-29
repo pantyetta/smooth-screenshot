@@ -1,0 +1,46 @@
+# git-cliff configuration: release notes and next version from Conventional Commits.
+# https://git-cliff.org/docs/configuration
+
+[changelog]
+body = """
+{%- for group, commits in commits | group_by(attribute="group") %}
+## {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
+  {% if commit.breaking %}**[breaking]** {% endif %}\
+  {{ commit.message | split(pat="\n") | first | trim }} \
+  ([`{{ commit.id | truncate(length=7, end="") }}`](https://github.com/pantyetta/smooth-screenshot/commit/{{ commit.id }}))
+{%- endfor %}
+{% endfor %}
+{%- if previous and previous.version and version %}
+**Full Changelog**: https://github.com/pantyetta/smooth-screenshot/compare/{{ previous.version }}...{{ version }}
+{%- endif %}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+# Keep non-conventional commits too; they land in "Other Changes"
+filter_unconventional = false
+tag_pattern = "v[0-9].*"
+sort_commits = "newest"
+# Groups are ordered by the hidden HTML comment prefix
+commit_parsers = [
+  { message = "^$", skip = true },
+  { message = "^Merge ", skip = true },
+  { message = "^chore\\(release\\)", skip = true },
+  { message = "^feat", group = "<!-- 0 -->Features" },
+  { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
+  { message = "^perf", group = "<!-- 2 -->Performance" },
+  { message = "^refactor", group = "<!-- 3 -->Refactoring" },
+  { message = "^docs?", group = "<!-- 4 -->Documentation" },
+  { message = ".*", group = "<!-- 9 -->Other Changes" },
+]
+
+[bump]
+# feat -> minor, everything else -> patch.
+# Breaking -> minor while on 0.x, major from 1.0.
+features_always_bump_minor = true
+breaking_always_bump_major = false
+# First release when there are no tags yet
+initial_tag = "v0.1.0"

@@ -1,0 +1,62 @@
+name: Prepare Release
+
+# On a dev -> main PR, compute the next version with git-cliff (cliff.toml) and
+# commit the Cargo.toml / Cargo.lock bump to dev, so the PR shows the version
+# that merging will release.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: prepare-release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    name: Bump version
+    if: github.head_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      # A PR checkout is the merge result (main + dev), so the release tags,
+      # which sit on merge commits in main, are reachable for git-cliff.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: git-cliff
+
+      - name: Compute next version
+        id: version
+        run: |
+          tag=$(git cliff --bumped-version)
+          echo "next=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Switch to dev
+        run: git checkout -B "${{ github.head_ref }}" "origin/${{ github.head_ref }}"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Pushes made with GITHUB_TOKEN don't trigger workflows, so this does not loop.
+      - name: Commit version bump to dev
+        env:
+          NEXT: ${{ steps.version.outputs.next }}
+        run: |
+          current=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          if [ "$current" = "$NEXT" ]; then
+            echo "Cargo.toml is already at $NEXT"
+            exit 0
+          fi
+          echo "$current -> $NEXT"
+          # Only the first `version = ` line, i.e. the [package] one
+          sed -i "0,/^version = \".*\"/s//version = \"$NEXT\"/" Cargo.toml
+          cargo update --workspace --quiet
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(release): $NEXT"
+          git push origin "HEAD:${{ github.head_ref }}"

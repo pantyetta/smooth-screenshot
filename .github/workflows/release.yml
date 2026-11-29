@@ -1,0 +1,72 @@
+name: Release
+
+# On every push to main (i.e. merging dev -> main): tag v<Cargo.toml version>,
+# build the release exe and publish a GitHub Release with it attached.
+# If that version has already been released, nothing happens.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Build and release
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags and history for the release notes
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already released; skipping"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.version.outputs.exists != 'true'
+      - uses: Swatinem/rust-cache@v2
+        if: steps.version.outputs.exists != 'true'
+
+      - name: Build
+        if: steps.version.outputs.exists != 'true'
+        run: cargo build --release --locked --bin smooth-screenshot
+
+      - uses: taiki-e/install-action@v2
+        if: steps.version.outputs.exists != 'true'
+        with:
+          tool: git-cliff
+
+      # Commits since the previous tag, grouped by type (see cliff.toml)
+      - name: Write release notes
+        if: steps.version.outputs.exists != 'true'
+        run: |
+          git cliff --unreleased --tag "${{ steps.version.outputs.tag }}" --strip all > release-notes.md
+          cat release-notes.md
+
+      - name: Create tag and release
+        if: steps.version.outputs.exists != 'true'
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            target/release/smooth-screenshot.exe \
+            --target "$GITHUB_SHA" \
+            --title "${{ steps.version.outputs.tag }}" \
+            --notes-file release-notes.md
