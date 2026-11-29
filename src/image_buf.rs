@@ -70,7 +70,9 @@ impl Image {
         }
         let black = self
             .rgba
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .filter(|p| p[0] < 8 && p[1] < 8 && p[2] < 8)
             .count();
         black as f64 / total as f64

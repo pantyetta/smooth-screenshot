@@ -8,7 +8,7 @@
 //!
 //! Output PNGs are written to ./captures/.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
@@ -20,7 +20,7 @@ fn out(name: &str) -> PathBuf {
     PathBuf::from("captures").join(name)
 }
 
-fn report(label: &str, img: &Image, path: &PathBuf, elapsed: Duration) -> Result<()> {
+fn report(label: &str, img: &Image, path: &Path, elapsed: Duration) -> Result<()> {
     img.save_png(path)?;
     println!(
         "  {label:<22} {:>5}x{:<5} black {:>5.1}%  {:>4}ms  -> {}",

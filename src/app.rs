@@ -2,7 +2,7 @@
 //!
 //! - resident (default): tray icon + Ctrl+Shift+4 hotkey, captures repeatedly
 //! - `--once`          : freezes the screen right away, captures once and exits;
-//!                       meant to be bound to a shortcut in a launcher tool
+//!   meant to be bound to a shortcut in a launcher tool
 //!
 //! Modules:
 //! - `state`           : app state shared by the window procedures (UI thread only)

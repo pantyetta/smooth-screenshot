@@ -40,7 +40,12 @@ impl Surface {
             if !bits.is_null() {
                 let dst = std::slice::from_raw_parts_mut(bits as *mut u8, img.rgba.len());
                 let k = (scale * 256.0) as u32;
-                for (d, s) in dst.chunks_exact_mut(4).zip(img.rgba.chunks_exact(4)) {
+                for (d, s) in dst
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(img.rgba.as_chunks::<4>().0)
+                {
                     d[0] = ((s[2] as u32 * k) >> 8) as u8;
                     d[1] = ((s[1] as u32 * k) >> 8) as u8;
                     d[2] = ((s[0] as u32 * k) >> 8) as u8;

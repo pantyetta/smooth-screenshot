@@ -65,7 +65,7 @@ fn dib_bytes(img: &Image) -> Vec<u8> {
         )
     });
     for y in (0..h).rev() {
-        for p in img.rgba[y * w * 4..(y + 1) * w * 4].chunks_exact(4) {
+        for p in img.rgba[y * w * 4..(y + 1) * w * 4].as_chunks::<4>().0 {
             let a = p[3] as u32;
             let mix = |c: u8| ((c as u32 * a + 255 * (255 - a)) / 255) as u8;
             out.extend_from_slice(&[mix(p[2]), mix(p[1]), mix(p[0]), 0]);

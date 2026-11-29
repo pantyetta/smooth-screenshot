@@ -57,7 +57,7 @@ pub fn print_window(hwnd: HWND, flags: u32) -> Result<Image> {
         let _ = DeleteDC(mem);
         ReleaseDC(None, screen);
 
-        for p in buf.chunks_exact_mut(4) {
+        for p in buf.as_chunks_mut::<4>().0 {
             p.swap(0, 2);
             p[3] = 255;
         }
