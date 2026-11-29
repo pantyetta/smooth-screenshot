@@ -59,7 +59,10 @@ fn dib_bytes(img: &Image) -> Vec<u8> {
     };
     let mut out = Vec::with_capacity(size_of::<BITMAPINFOHEADER>() + w * h * 4);
     out.extend_from_slice(unsafe {
-        std::slice::from_raw_parts(&header as *const _ as *const u8, size_of::<BITMAPINFOHEADER>())
+        std::slice::from_raw_parts(
+            &header as *const _ as *const u8,
+            size_of::<BITMAPINFOHEADER>(),
+        )
     });
     for y in (0..h).rev() {
         for p in img.rgba[y * w * 4..(y + 1) * w * 4].chunks_exact(4) {

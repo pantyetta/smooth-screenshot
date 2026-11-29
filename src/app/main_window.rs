@@ -3,10 +3,8 @@
 use anyhow::Result;
 use log::info;
 use windows::{
-    Win32::Foundation::*,
-    Win32::System::LibraryLoader::GetModuleHandleW,
-    Win32::UI::WindowsAndMessaging::*,
-    core::w,
+    Win32::Foundation::*, Win32::System::LibraryLoader::GetModuleHandleW,
+    Win32::UI::WindowsAndMessaging::*, core::w,
 };
 
 use super::state::with_app;
@@ -42,7 +40,7 @@ pub fn create() -> Result<HWND> {
 
 extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
-        WM_HOTKEY if hotkey::is_ours(wparam) => flow::start("hotkey"),
+        WM_HOTKEY if hotkey::is_ours(wparam) => flow::trigger("hotkey"),
         tray::WM_TRAY => tray::on_notify(hwnd, lparam),
         WM_COMMAND => tray::on_command(hwnd, wparam),
         WM_DESTROY => {

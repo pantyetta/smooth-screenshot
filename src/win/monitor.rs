@@ -1,8 +1,6 @@
 use windows::{
     Win32::Foundation::{LPARAM, RECT},
-    Win32::Graphics::Gdi::{
-        EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
-    },
+    Win32::Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO},
     Win32::UI::WindowsAndMessaging::MONITORINFOF_PRIMARY,
     core::BOOL,
 };
@@ -18,7 +16,10 @@ pub struct MonitorInfo {
 pub fn monitors() -> Vec<MonitorInfo> {
     unsafe extern "system" fn cb(hmon: HMONITOR, _: HDC, _: *mut RECT, data: LPARAM) -> BOOL {
         let list = unsafe { &mut *(data.0 as *mut Vec<MonitorInfo>) };
-        let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        let mut mi = MONITORINFO {
+            cbSize: size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
         if unsafe { GetMonitorInfoW(hmon, &mut mi) }.as_bool() {
             list.push(MonitorInfo {
                 handle: hmon,

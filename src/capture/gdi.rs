@@ -42,7 +42,15 @@ pub fn print_window(hwnd: HWND, flags: u32) -> Result<Image> {
             ..Default::default()
         };
         let mut buf = vec![0u8; (w * h * 4) as usize];
-        GetDIBits(mem, bmp, 0, h as u32, Some(buf.as_mut_ptr() as *mut _), &mut bi, DIB_RGB_COLORS);
+        GetDIBits(
+            mem,
+            bmp,
+            0,
+            h as u32,
+            Some(buf.as_mut_ptr() as *mut _),
+            &mut bi,
+            DIB_RGB_COLORS,
+        );
 
         SelectObject(mem, old);
         let _ = DeleteObject(bmp.into());
@@ -53,6 +61,10 @@ pub fn print_window(hwnd: HWND, flags: u32) -> Result<Image> {
             p.swap(0, 2);
             p[3] = 255;
         }
-        Ok(Image { width: w as u32, height: h as u32, rgba: buf })
+        Ok(Image {
+            width: w as u32,
+            height: h as u32,
+            rgba: buf,
+        })
     }
 }

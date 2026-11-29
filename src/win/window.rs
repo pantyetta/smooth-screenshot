@@ -22,7 +22,12 @@ pub fn window_info(hwnd: HWND) -> WindowInfo {
     let title = String::from_utf16_lossy(&buf[..n]);
     let n = unsafe { GetClassNameW(hwnd, &mut buf) } as usize;
     let class = String::from_utf16_lossy(&buf[..n]);
-    WindowInfo { hwnd, title, class, rect: frame_bounds(hwnd) }
+    WindowInfo {
+        hwnd,
+        title,
+        class,
+        rect: frame_bounds(hwnd),
+    }
 }
 
 fn frame_bounds(hwnd: HWND) -> Rect {
@@ -43,9 +48,8 @@ fn frame_bounds(hwnd: HWND) -> Rect {
 
 fn is_cloaked(hwnd: HWND) -> bool {
     let mut cloaked = 0u32;
-    let r = unsafe {
-        DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &mut cloaked as *mut _ as *mut _, 4)
-    };
+    let r =
+        unsafe { DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &mut cloaked as *mut _ as *mut _, 4) };
     r.is_ok() && cloaked != 0
 }
 
@@ -82,7 +86,10 @@ pub fn find_window(query: &str) -> Result<WindowInfo> {
         return Ok(window_info(HWND(v as *mut _)));
     }
     let q = query.to_lowercase();
-    match windows().into_iter().find(|w| w.title.to_lowercase().contains(&q)) {
+    match windows()
+        .into_iter()
+        .find(|w| w.title.to_lowercase().contains(&q))
+    {
         Some(w) => Ok(w),
         None => bail!("no visible window matches {query:?}"),
     }

@@ -57,14 +57,29 @@ pub struct Session {
 impl Session {
     /// `monitors`, `windows` (front to back) and `cursor` are in client coordinates.
     pub fn new(
+        mode: Mode,
         frozen: Image,
         monitors: Vec<Rect>,
         windows: Vec<(HWND, Rect)>,
         cursor: (i32, i32),
     ) -> Self {
-        let bounds = Rect { x: 0, y: 0, w: frozen.width as i32, h: frozen.height as i32 };
+        let bounds = Rect {
+            x: 0,
+            y: 0,
+            w: frozen.width as i32,
+            h: frozen.height as i32,
+        };
         let renderer = Renderer::new(&frozen);
-        Session { frozen, mode: Mode::Region, bounds, monitors, windows, cursor, drag: None, renderer }
+        Session {
+            frozen,
+            mode,
+            bounds,
+            monitors,
+            windows,
+            cursor,
+            drag: None,
+            renderer,
+        }
     }
 
     pub fn set_cursor(&mut self, x: i32, y: i32) {
@@ -125,7 +140,9 @@ impl Session {
             Mode::Region => self
                 .drag
                 .map(|start| Rect::from_points(start, self.cursor).intersect(&self.bounds)),
-            Mode::Window => self.hovered_window().map(|(_, r)| r.intersect(&self.bounds)),
+            Mode::Window => self
+                .hovered_window()
+                .map(|(_, r)| r.intersect(&self.bounds)),
             Mode::Screen => self.hovered_monitor(),
         }
     }

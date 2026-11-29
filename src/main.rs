@@ -10,7 +10,8 @@ use windows::{
 
 fn main() {
     logger::init();
-    if let Err(e) = app::run() {
+    let result = app::Options::from_args(std::env::args().skip(1)).and_then(app::run);
+    if let Err(e) = result {
         error!("fatal: {e:#}");
         let msg = HSTRING::from(format!("{e:#}"));
         unsafe { MessageBoxW(None, &msg, w!("Smooth Screenshot"), MB_ICONERROR) };

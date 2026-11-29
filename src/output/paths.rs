@@ -9,11 +9,13 @@ use windows::{
 /// Save location: Pictures\Screenshots (same folder the built-in Snipping Tool uses)
 pub fn screenshots_dir() -> PathBuf {
     let pictures = unsafe {
-        SHGetKnownFolderPath(&FOLDERID_Pictures, KF_FLAG_DEFAULT, None).ok().map(|p| {
-            let s = p.to_string().unwrap_or_default();
-            CoTaskMemFree(Some(p.0 as *const _));
-            PathBuf::from(s)
-        })
+        SHGetKnownFolderPath(&FOLDERID_Pictures, KF_FLAG_DEFAULT, None)
+            .ok()
+            .map(|p| {
+                let s = p.to_string().unwrap_or_default();
+                CoTaskMemFree(Some(p.0 as *const _));
+                PathBuf::from(s)
+            })
     };
     pictures
         .unwrap_or_else(|| {

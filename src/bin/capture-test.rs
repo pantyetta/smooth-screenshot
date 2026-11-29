@@ -34,7 +34,10 @@ fn report(label: &str, img: &Image, path: &PathBuf, elapsed: Duration) -> Result
 }
 
 fn capture_window_all_methods(cap: &Capturer, w: &WindowInfo) -> Result<()> {
-    println!("window: {:?} [{}] hwnd=0x{:x} rect={:?}", w.title, w.class, w.hwnd.0 as usize, w.rect);
+    println!(
+        "window: {:?} [{}] hwnd=0x{:x} rect={:?}",
+        w.title, w.class, w.hwnd.0 as usize, w.rect
+    );
 
     let t = Instant::now();
     match cap.capture_window(w.hwnd) {
@@ -48,7 +51,12 @@ fn capture_window_all_methods(cap: &Capturer, w: &WindowInfo) -> Result<()> {
     }
     let t = Instant::now();
     match gdi::print_window(w.hwnd, gdi::PW_RENDERFULLCONTENT) {
-        Ok(img) => report("GDI PW_RENDERFULLCONT", &img, &out("window_gdi_full.png"), t.elapsed())?,
+        Ok(img) => report(
+            "GDI PW_RENDERFULLCONT",
+            &img,
+            &out("window_gdi_full.png"),
+            t.elapsed(),
+        )?,
         Err(e) => println!("  GDI(full) failed: {e:#}"),
     }
     Ok(())
@@ -99,7 +107,9 @@ fn main() -> Result<()> {
                 .map(|s| s.parse())
                 .collect::<Result<_, _>>()
                 .context("usage: region <x> <y> <w> <h>")?;
-            let [x, y, w, h] = n[..] else { bail!("usage: region <x> <y> <w> <h>") };
+            let [x, y, w, h] = n[..] else {
+                bail!("usage: region <x> <y> <w> <h>")
+            };
             let cap = Capturer::new()?;
             let t = Instant::now();
             let (full, virt) = capture_desktop(&cap)?;

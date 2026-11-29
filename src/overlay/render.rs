@@ -99,7 +99,17 @@ impl Renderer {
         unsafe {
             let _ = BitBlt(back, 0, 0, w, h, Some(self.dim.dc), 0, 0, SRCCOPY);
             if let Some(r) = highlight {
-                let _ = BitBlt(back, r.x, r.y, r.w, r.h, Some(self.bright.dc), r.x, r.y, SRCCOPY);
+                let _ = BitBlt(
+                    back,
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    Some(self.bright.dc),
+                    r.x,
+                    r.y,
+                    SRCCOPY,
+                );
                 draw_border(back, r, mode);
             }
             let _ = BitBlt(hdc, 0, 0, w, h, Some(back), 0, 0, SRCCOPY);

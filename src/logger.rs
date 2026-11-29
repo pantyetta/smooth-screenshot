@@ -74,13 +74,27 @@ pub fn log_path() -> PathBuf {
 pub fn init() {
     let path = log_path();
     let _ = std::fs::create_dir_all(log_dir());
-    if std::fs::metadata(&path).map(|m| m.len() > MAX_SIZE).unwrap_or(false) {
+    if std::fs::metadata(&path)
+        .map(|m| m.len() > MAX_SIZE)
+        .unwrap_or(false)
+    {
         let _ = std::fs::rename(&path, log_dir().join("smooth-screenshot.old.log"));
     }
-    let file = OpenOptions::new().create(true).append(true).open(&path).ok();
+    let file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .ok();
 
-    let level = if cfg!(debug_assertions) { LevelFilter::Debug } else { LevelFilter::Info };
-    let logger = Box::leak(Box::new(Logger { file: Mutex::new(file), level }));
+    let level = if cfg!(debug_assertions) {
+        LevelFilter::Debug
+    } else {
+        LevelFilter::Info
+    };
+    let logger = Box::leak(Box::new(Logger {
+        file: Mutex::new(file),
+        level,
+    }));
     if log::set_logger(logger).is_ok() {
         log::set_max_level(level);
     }
@@ -92,6 +106,9 @@ pub fn init() {
     }));
 
     if log::log_enabled!(Level::Info) {
-        log::info!("---- smooth-screenshot {} started ----", env!("CARGO_PKG_VERSION"));
+        log::info!(
+            "---- smooth-screenshot {} started ----",
+            env!("CARGO_PKG_VERSION")
+        );
     }
 }

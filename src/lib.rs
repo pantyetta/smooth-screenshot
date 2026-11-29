@@ -1,6 +1,7 @@
 //! Smooth Screenshot: a macOS Cmd+Shift+4 style screenshot tool for Windows.
 //!
-//! Ctrl+Shift+4 -> screen freezes -> Space cycles Region / Window / Screen -> click or drag.
+//! Ctrl+Shift+4 (resident) or launching with `--once` -> screen freezes ->
+//! Space cycles Region / Window / Screen -> click or drag.
 //! The result is copied to the clipboard and saved as PNG under Pictures\Screenshots.
 
 pub mod app;

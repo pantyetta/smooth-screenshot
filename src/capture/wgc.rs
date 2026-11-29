@@ -50,7 +50,8 @@ impl Capturer {
         let d3d: ID3D11Device = d3d.context("D3D11 device was not created")?;
         let ctx = ctx.context("D3D11 context was not created")?;
         let dxgi: IDXGIDevice = d3d.cast()?;
-        let device: IDirect3DDevice = unsafe { CreateDirect3D11DeviceFromDXGIDevice(&dxgi)? }.cast()?;
+        let device: IDirect3DDevice =
+            unsafe { CreateDirect3D11DeviceFromDXGIDevice(&dxgi)? }.cast()?;
         Ok(Self { d3d, ctx, device })
     }
 
@@ -125,7 +126,10 @@ impl Capturer {
         unsafe { self.ctx.CopyResource(&staging, tex) };
 
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
-        unsafe { self.ctx.Map(&staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))? };
+        unsafe {
+            self.ctx
+                .Map(&staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?
+        };
 
         let w = width.min(desc.Width);
         let h = height.min(desc.Height);
@@ -133,7 +137,10 @@ impl Capturer {
         let src = mapped.pData as *const u8;
         for y in 0..h {
             let row = unsafe {
-                std::slice::from_raw_parts(src.add((y * mapped.RowPitch) as usize), (w * 4) as usize)
+                std::slice::from_raw_parts(
+                    src.add((y * mapped.RowPitch) as usize),
+                    (w * 4) as usize,
+                )
             };
             let dst = &mut rgba[(y * w * 4) as usize..((y + 1) * w * 4) as usize];
             for (d, s) in dst.chunks_exact_mut(4).zip(row.chunks_exact(4)) {
@@ -145,6 +152,10 @@ impl Capturer {
         }
         unsafe { self.ctx.Unmap(&staging, 0) };
 
-        Ok(Image { width: w, height: h, rgba })
+        Ok(Image {
+            width: w,
+            height: h,
+            rgba,
+        })
     }
 }

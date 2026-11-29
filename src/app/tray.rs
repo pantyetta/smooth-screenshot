@@ -55,7 +55,7 @@ pub fn remove(hwnd: HWND) {
 /// Handles WM_TRAY (mouse events on the icon)
 pub fn on_notify(hwnd: HWND, lparam: LPARAM) {
     match (lparam.0 as u32) & 0xFFFF {
-        WM_LBUTTONUP => flow::start("tray click"),
+        WM_LBUTTONUP => flow::trigger("tray click"),
         WM_RBUTTONUP | WM_CONTEXTMENU => show_menu(hwnd),
         _ => {}
     }
@@ -64,7 +64,7 @@ pub fn on_notify(hwnd: HWND, lparam: LPARAM) {
 /// Handles WM_COMMAND from the context menu
 pub fn on_command(hwnd: HWND, wparam: WPARAM) {
     match wparam.0 & 0xFFFF {
-        ID_CAPTURE => flow::start("tray menu"),
+        ID_CAPTURE => flow::trigger("tray menu"),
         ID_OPEN_FOLDER => {
             let dir = output::screenshots_dir();
             let _ = std::fs::create_dir_all(&dir);
@@ -84,8 +84,18 @@ pub fn on_command(hwnd: HWND, wparam: WPARAM) {
 fn show_menu(hwnd: HWND) {
     unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
-        let _ = AppendMenuW(menu, MF_STRING, ID_CAPTURE, w!("Take Screenshot\tCtrl+Shift+4"));
-        let _ = AppendMenuW(menu, MF_STRING, ID_OPEN_FOLDER, w!("Open Screenshots Folder"));
+        let _ = AppendMenuW(
+            menu,
+            MF_STRING,
+            ID_CAPTURE,
+            w!("Take Screenshot\tCtrl+Shift+4"),
+        );
+        let _ = AppendMenuW(
+            menu,
+            MF_STRING,
+            ID_OPEN_FOLDER,
+            w!("Open Screenshots Folder"),
+        );
         let _ = AppendMenuW(menu, MF_STRING, ID_OPEN_LOG, w!("Open Log"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, MF_STRING, ID_QUIT, w!("Quit"));
@@ -101,7 +111,14 @@ fn show_menu(hwnd: HWND) {
 
 fn shell_open(path: &std::path::Path) {
     let r = unsafe {
-        ShellExecuteW(None, w!("open"), &HSTRING::from(path.as_os_str()), None, None, SW_SHOWNORMAL)
+        ShellExecuteW(
+            None,
+            w!("open"),
+            &HSTRING::from(path.as_os_str()),
+            None,
+            None,
+            SW_SHOWNORMAL,
+        )
     };
     // ShellExecute returns a value <= 32 on failure
     if r.0 as usize <= 32 {

@@ -12,13 +12,22 @@ pub struct Image {
 
 impl Image {
     pub fn new(width: u32, height: u32) -> Self {
-        Self { width, height, rgba: vec![0; (width * height * 4) as usize] }
+        Self {
+            width,
+            height,
+            rgba: vec![0; (width * height * 4) as usize],
+        }
     }
 
     pub fn encode_png(&self) -> Result<Vec<u8>> {
         let mut buf = Vec::new();
         PngEncoder::new_with_quality(&mut buf, CompressionType::Fast, FilterType::Adaptive)
-            .write_image(&self.rgba, self.width, self.height, image::ExtendedColorType::Rgba8)?;
+            .write_image(
+                &self.rgba,
+                self.width,
+                self.height,
+                image::ExtendedColorType::Rgba8,
+            )?;
         Ok(buf)
     }
 

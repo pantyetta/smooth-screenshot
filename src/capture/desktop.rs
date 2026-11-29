@@ -13,7 +13,9 @@ pub fn capture_desktop(cap: &Capturer) -> Result<(Image, Rect)> {
     let virt = Rect::union(mons.iter().map(|m| m.rect));
     let mut canvas = Image::new(virt.w as u32, virt.h as u32);
     for (i, m) in mons.iter().enumerate() {
-        let img = cap.capture_monitor(m.handle).with_context(|| format!("monitor {i}"))?;
+        let img = cap
+            .capture_monitor(m.handle)
+            .with_context(|| format!("monitor {i}"))?;
         canvas.blit(&img, m.rect.x - virt.x, m.rect.y - virt.y);
     }
     Ok((canvas, virt))

@@ -4,12 +4,8 @@
 use anyhow::Result;
 use log::{debug, warn};
 use windows::{
-    Win32::Foundation::*,
-    Win32::Graphics::Gdi::*,
-    Win32::System::LibraryLoader::GetModuleHandleW,
-    Win32::UI::Input::KeyboardAndMouse::*,
-    Win32::UI::WindowsAndMessaging::*,
-    core::w,
+    Win32::Foundation::*, Win32::Graphics::Gdi::*, Win32::System::LibraryLoader::GetModuleHandleW,
+    Win32::UI::Input::KeyboardAndMouse::*, Win32::UI::WindowsAndMessaging::*, core::w,
 };
 
 use super::flow;
@@ -50,12 +46,44 @@ pub fn create() -> Result<HWND> {
 /// Must be called outside `with_app`: these calls send messages synchronously.
 pub fn show(hwnd: HWND, virt: Rect) {
     unsafe {
-        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), virt.x, virt.y, virt.w, virt.h, SWP_SHOWWINDOW);
-        if !SetForegroundWindow(hwnd).as_bool() {
-            warn!("SetForegroundWindow failed; keyboard input may not reach the overlay");
+        let _ = SetWindowPos(
+            hwnd,
+            Some(HWND_TOPMOST),
+            virt.x,
+            virt.y,
+            virt.w,
+            virt.h,
+            SWP_SHOWWINDOW,
+        );
+        let _ = UpdateWindow(hwnd);
+        if !take_foreground(hwnd) {
+            warn!("could not take foreground; keyboard input may not reach the overlay");
         }
         let _ = SetFocus(Some(hwnd));
-        let _ = UpdateWindow(hwnd);
+    }
+}
+
+/// Launchers usually pass their foreground right on to the process they start,
+/// but not always. Windows lets a process take the foreground after it has
+/// received input, so on failure we tap Alt and try again.
+fn take_foreground(hwnd: HWND) -> bool {
+    unsafe {
+        if SetForegroundWindow(hwnd).as_bool() {
+            return true;
+        }
+        let key = |flags| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: VK_MENU,
+                    dwFlags: flags,
+                    ..Default::default()
+                },
+            },
+        };
+        let inputs = [key(KEYBD_EVENT_FLAGS(0)), key(KEYEVENTF_KEYUP)];
+        SendInput(&inputs, size_of::<INPUT>() as i32);
+        SetForegroundWindow(hwnd).as_bool()
     }
 }
 
