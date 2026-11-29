@@ -3,6 +3,9 @@ name: Release
 # On every push to main (i.e. merging dev -> main): tag v<Cargo.toml version>,
 # build the release exe and publish a GitHub Release with it attached.
 # If that version has already been released, nothing happens.
+#
+# The job that compiles code (and so runs dependency build scripts) only gets a
+# read-only token. The write token lives in `publish`, which runs no project code.
 on:
   push:
     branches: [main]
@@ -11,62 +14,93 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-permissions:
-  contents: write
+permissions: {}
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  release:
-    name: Build and release
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    env:
-      GH_TOKEN: ${{ github.token }}
+  check:
+    name: Check version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      exists: ${{ steps.version.outputs.exists }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # tags and history for the release notes
-
+          persist-credentials: false
       - name: Read version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          if gh release view "v$version" > /dev/null 2>&1; then
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "v$version is already released; skipping"
             echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: dtolnay/rust-toolchain@stable
-        if: steps.version.outputs.exists != 'true'
-      - uses: Swatinem/rust-cache@v2
-        if: steps.version.outputs.exists != 'true'
-
+  build:
+    name: Build
+    needs: check
+    if: needs.check.outputs.exists == 'false'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Build
-        if: steps.version.outputs.exists != 'true'
         run: cargo build --release --locked --bin smooth-screenshot
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smooth-screenshot
+          path: target/release/smooth-screenshot.exe
+          if-no-files-found: error
 
-      - uses: taiki-e/install-action@v2
-        if: steps.version.outputs.exists != 'true'
+  publish:
+    name: Publish release
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # tags and history for the release notes
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: smooth-screenshot
+          path: dist
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: git-cliff
 
       # Commits since the previous tag, grouped by type (see cliff.toml)
       - name: Write release notes
-        if: steps.version.outputs.exists != 'true'
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
         run: |
-          git cliff --unreleased --tag "${{ steps.version.outputs.tag }}" --strip all > release-notes.md
+          git cliff --unreleased --tag "$TAG" --strip all > release-notes.md
           cat release-notes.md
 
       - name: Create tag and release
-        if: steps.version.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
         run: |
-          gh release create "${{ steps.version.outputs.tag }}" \
-            target/release/smooth-screenshot.exe \
+          gh release create "$TAG" dist/smooth-screenshot.exe \
+            --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "${{ steps.version.outputs.tag }}" \
+            --title "$TAG" \
             --notes-file release-notes.md

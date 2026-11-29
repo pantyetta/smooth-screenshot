@@ -3,6 +3,9 @@ name: Prepare Release
 # On a dev -> main PR, compute the next version with git-cliff (cliff.toml) and
 # commit the Cargo.toml / Cargo.lock bump to dev, so the PR shows the version
 # that merging will release.
+#
+# This job holds a write token, so it must not compile or run project code:
+# `cargo update` only resolves the lockfile and does not run build scripts.
 on:
   pull_request:
     branches: [main]
@@ -12,21 +15,26 @@ concurrency:
   group: prepare-release-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   bump:
     name: Bump version
+    # Only same-repo PRs from dev (fork PRs never get a write token anyway)
     if: github.head_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      BRANCH: dev
     steps:
       # A PR checkout is the merge result (main + dev), so the release tags,
       # which sit on merge commits in main, are reachable for git-cliff.
-      - uses: actions/checkout@v4
+      # Credentials are kept because the last step pushes to dev.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: git-cliff
 
@@ -37,9 +45,9 @@ jobs:
           echo "next=${tag#v}" >> "$GITHUB_OUTPUT"
 
       - name: Switch to dev
-        run: git checkout -B "${{ github.head_ref }}" "origin/${{ github.head_ref }}"
+        run: git checkout -B "$BRANCH" "origin/$BRANCH"
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
 
       # Pushes made with GITHUB_TOKEN don't trigger workflows, so this does not loop.
       - name: Commit version bump to dev
@@ -59,4 +67,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "chore(release): $NEXT"
-          git push origin "HEAD:${{ github.head_ref }}"
+          git push origin "HEAD:$BRANCH"
