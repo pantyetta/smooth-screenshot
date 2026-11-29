@@ -84,14 +84,22 @@ log mode switches and print everything to the console.
 
 ## Install
 
+### Download
+
+Get `smooth-screenshot.exe` from the
+[latest release](https://github.com/pantyetta/smooth-screenshot/releases/latest) and put it
+anywhere. It is a single exe with no installer.
+
+### With cargo
+
 Requires a Rust toolchain with the MSVC target (the source is built on your machine).
 
 ```
 cargo install --git https://github.com/pantyetta/smooth-screenshot --bin smooth-screenshot
 ```
 
-This installs to `%USERPROFILE%\.cargo\bin\smooth-screenshot.exe`. Run the same command
-again to update to the latest commit. Add `--tag <tag>` or `--rev <commit>` to pin a version.
+This installs the latest release from `main` to `%USERPROFILE%\.cargo\bin\smooth-screenshot.exe`.
+Run the same command again to update. Add `--tag v0.1.0` to pin a version.
 
 ## Build from source
 
@@ -131,3 +139,26 @@ between WGC and GDI: on GPU-rendered windows, plain GDI `PrintWindow` comes out 
 - The screen freezes roughly 150 ms after the hotkey in resident mode and roughly
   300 ms after launch with `--once`, so it isn't instant.
 - Setups with monitors at different scaling factors haven't been tested.
+
+## Development and releases
+
+Branches:
+
+```
+feat/* ──PR──▶ dev ──PR──▶ main
+                       └─ merging into main publishes a release
+```
+
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
+  (`feat:`, `fix:`, `docs:`, `ci:`, ...). [git-cliff](https://git-cliff.org/) reads them
+  to decide the next version and to write the release notes (see `cliff.toml`).
+- PRs into `dev` or `main` run CI: `cargo fmt --check`, `cargo clippy -D warnings` and a
+  release build.
+- Opening or updating the `dev` → `main` PR bumps `Cargo.toml` / `Cargo.lock` and commits
+  `chore(release): x.y.z` to `dev`, so the PR shows the version it will release:
+  - `feat!:` or a `BREAKING CHANGE:` footer → major (minor while on 0.x)
+  - `feat:` → minor
+  - anything else → patch
+- Merge `dev` → `main` with **Create a merge commit** (not squash or rebase), so the two
+  branches keep sharing history. The merge tags `vX.Y.Z`, builds the exe and publishes a
+  GitHub Release with it attached.
